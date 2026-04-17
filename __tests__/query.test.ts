@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query, queryAll } from "../src/query/index.js";
-import {
-  GoogleAdsRequestError,
-  GoogleAdsTransientError,
-} from "../src/errors.js";
+import { GoogleAdsRequestError } from "../src/errors.js";
 import { resetAllBreakers } from "../src/resilience/internal.js";
 import type { GoogleAdsConfig, GoogleAdsCustomerId } from "../src/types.js";
 
@@ -138,6 +135,27 @@ describe("queryAll", () => {
         { maxBufferedRows: 2 },
         { client, config: CONFIG, sleep: async () => undefined },
       ),
-    ).rejects.toBeInstanceOf(GoogleAdsTransientError);
+    ).rejects.toBeInstanceOf(GoogleAdsRequestError);
+  });
+
+  it("surfaces BUFFER_OVERFLOW with a non-retryable REQUEST category", async () => {
+    const rows = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    const queryStream = vi.fn(() => makeStream(rows));
+    const client = buildClient(queryStream);
+    try {
+      await queryAll<{ id: number }>(
+        CUSTOMER_ID,
+        "SELECT campaign.id FROM campaign",
+        { maxBufferedRows: 2 },
+        { client, config: CONFIG, sleep: async () => undefined },
+      );
+      expect.fail("expected throw");
+    } catch (err) {
+      expect(err).toBeInstanceOf(GoogleAdsRequestError);
+      expect((err as GoogleAdsRequestError).category).toBe("REQUEST");
+      expect((err as GoogleAdsRequestError).details.code).toBe(
+        "BUFFER_OVERFLOW",
+      );
+    }
   });
 });

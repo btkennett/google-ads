@@ -46,6 +46,13 @@ export class GoogleAdsError extends Error {
     this.category = category;
     this.details = details;
     this.cause = cause;
+    // Trim the constructor frame from the stack so the first frame points
+    // at the throw site. V8-only (Node); guarded for environments that
+    // lack it (e.g. some bundler/test shims). `new.target` passes the
+    // concrete subclass so chained subclass constructors don't stack up.
+    if (typeof Error.captureStackTrace === "function") {
+      Error.captureStackTrace(this, new.target);
+    }
   }
 }
 

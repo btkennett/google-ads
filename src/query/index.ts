@@ -17,7 +17,7 @@ import {
 } from "@foundrynorth/core/resilience";
 import { createGoogleAdsClient } from "../auth/index.js";
 import { assertSandboxSafety } from "../sandbox/index.js";
-import { GoogleAdsTransientError } from "../errors.js";
+import { GoogleAdsRequestError, GoogleAdsTransientError } from "../errors.js";
 import {
   classifyGoogleAdsError,
   getBreakerForCustomer,
@@ -108,9 +108,14 @@ export async function* query<T>(
 
 /**
  * Buffer the full result set into an array. Throws a
- * `GoogleAdsTransientError` if the row count exceeds `maxBufferedRows`
+ * `GoogleAdsRequestError` if the row count exceeds `maxBufferedRows`
  * (default 10_000) — prevents accidental OOM for callers that forgot to
  * use the streaming path.
+ *
+ * Classified as REQUEST (non-retryable) rather than TRANSIENT: a buffer
+ * overflow is a caller-side config error — retrying hits the same cap.
+ * The fix is either to raise `maxBufferedRows` or to switch to the
+ * streaming `query()` iterator.
  */
 export async function queryAll<T>(
   customerId: string,
@@ -123,7 +128,7 @@ export async function queryAll<T>(
   for await (const row of query<T>(customerId, gaql, opts, deps)) {
     rows.push(row);
     if (rows.length > cap) {
-      throw new GoogleAdsTransientError(
+      throw new GoogleAdsRequestError(
         `queryAll exceeded maxBufferedRows=${cap}; use streaming query() instead`,
         { code: "BUFFER_OVERFLOW" },
       );

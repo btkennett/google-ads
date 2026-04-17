@@ -92,8 +92,10 @@ export {
   buildMutateBatch,
 } from "./mutate/index.js";
 
-export {
-  getBreakerForCustomer,
-  resetAllBreakers,
-  breakerCount,
-} from "./resilience/internal.js";
+// NOTE: resilience/internal (getBreakerForCustomer, resetAllBreakers,
+// breakerCount) is intentionally NOT re-exported from the root barrel.
+// Those are test helpers / internal observability hooks that must not
+// ship as public API. The package `exports` map has no `./resilience`
+// entry, and consumers that need them (only our own tests should) must
+// import directly from `./resilience/internal.js` via a deep relative
+// path — which is only safe inside this repo, not from consumers.

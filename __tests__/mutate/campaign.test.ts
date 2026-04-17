@@ -94,6 +94,46 @@ describe("buildCampaignMutate", () => {
     expect(op.resource.maximize_conversion_value?.target_roas).toBe(2.1);
   });
 
+  it("encodes maximize_clicks as target_spend per v23 ICampaign proto", () => {
+    // Google Ads API v23 has no `maximize_clicks` field on ICampaign — the
+    // bidding `oneof` uses `target_spend` to implement the Maximize Clicks
+    // strategy. Verified against google-ads-node@23.0.0
+    // Campaign.campaign_bidding_strategy oneof members.
+    const withCeiling = buildCampaignMutate({
+      name: "MaxClicks",
+      advertisingChannelType: "SEARCH",
+      status: "ENABLED",
+      campaignBudgetResourceName: "customers/111/campaignBudgets/-1",
+      biddingStrategy: {
+        kind: "maximize_clicks",
+        cpcBidCeilingMicros: 2_500_000,
+      },
+    });
+    expect(withCeiling.resource.target_spend?.cpc_bid_ceiling_micros).toBe(
+      2_500_000,
+    );
+    // No maximize_conversions side-effect: the builder MUST NOT touch
+    // unrelated bidding fields. Callers own mutual-exclusivity.
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        withCeiling.resource,
+        "maximize_conversions",
+      ),
+    ).toBe(false);
+
+    const withoutCeiling = buildCampaignMutate({
+      name: "MaxClicksNoCap",
+      advertisingChannelType: "SEARCH",
+      status: "ENABLED",
+      campaignBudgetResourceName: "customers/111/campaignBudgets/-1",
+      biddingStrategy: { kind: "maximize_clicks" },
+    });
+    expect(withoutCeiling.resource.target_spend).toBeDefined();
+    expect(
+      withoutCeiling.resource.target_spend?.cpc_bid_ceiling_micros,
+    ).toBeUndefined();
+  });
+
   it("expands manual_cpm and target_spend", () => {
     expect(
       buildCampaignMutate({

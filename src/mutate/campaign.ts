@@ -41,7 +41,12 @@ function applyBidding(
       resource.manual_cpm = {};
       return;
     case "maximize_clicks":
-      resource.maximize_conversions = undefined;
+      // Google Ads API v23: "Maximize Clicks" is encoded on ICampaign via
+      // `target_spend` with optional `cpc_bid_ceiling_micros`. There is no
+      // `maximize_clicks` field on the Campaign resource; the bidding
+      // `oneof` uses `target_spend` for this strategy. Verified against
+      // google-ads-node@23.0.0 protos (Campaign.campaign_bidding_strategy
+      // oneof members).
       resource.target_spend = {
         cpc_bid_ceiling_micros: bidding.cpcBidCeilingMicros,
       };
