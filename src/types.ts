@@ -217,13 +217,14 @@ export interface ConversionActionSpec {
  * Link a campaign to customer-level conversion goals. Google Ads API v14+
  * removed the standalone `ConversionActionLink` entity; we emit the
  * replacement `CampaignConversionGoal` with the caller's campaign +
- * explicit `biddable` toggle. Category and origin pair is fixed at
- * DEFAULT/WEBSITE for the SEM publishing pipeline — extend if/when we
- * ship app or call conversions.
+ * explicit `biddable` toggle. Category and origin must match the
+ * conversion actions that should count toward the campaign goal.
  */
 export interface ConversionActionLinkSpec {
   readonly resourceName?: string;
   readonly campaignResourceName: string;
+  readonly category?: "DEFAULT" | "SUBMIT_LEAD_FORM";
+  readonly origin?: "WEBSITE";
   readonly biddable?: boolean;
 }
 

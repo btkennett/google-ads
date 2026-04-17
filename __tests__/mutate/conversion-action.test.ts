@@ -8,7 +8,7 @@ import { buildConversionActionLinkMutate } from "../../src/mutate/conversion-act
 import { GoogleAdsRequestError } from "../../src/errors.js";
 
 const LINK_RESOURCE_NAME =
-  "customers/111/campaignConversionGoals/22~DEFAULT~WEBSITE";
+  "customers/111/campaignConversionGoals/22~SUBMIT_LEAD_FORM~WEBSITE";
 
 describe("buildConversionActionMutate", () => {
   it("emits a create op with category + type + value settings", () => {
@@ -66,6 +66,10 @@ describe("buildConversionActionLinkMutate", () => {
     expect(op.operation).toBe("update");
     expect(op.resource.resource_name).toBe(LINK_RESOURCE_NAME);
     expect(op.resource.campaign).toBe("customers/111/campaigns/22");
+    expect(op.resource.category).toBe(
+      enums.ConversionActionCategory.SUBMIT_LEAD_FORM,
+    );
+    expect(op.resource.origin).toBe(enums.ConversionOrigin.WEBSITE);
     expect(op.resource.biddable).toBe(true);
   });
 
@@ -76,6 +80,45 @@ describe("buildConversionActionLinkMutate", () => {
       biddable: false,
     });
     expect(op.resource.biddable).toBe(false);
+  });
+
+  it("respects explicit category/origin overrides", () => {
+    const op = buildConversionActionLinkMutate({
+      resourceName: "customers/111/campaignConversionGoals/22~DEFAULT~WEBSITE",
+      campaignResourceName: "customers/111/campaigns/22",
+      category: "DEFAULT",
+      origin: "WEBSITE",
+    });
+    expect(op.resource.category).toBe(enums.ConversionActionCategory.DEFAULT);
+    expect(op.resource.origin).toBe(enums.ConversionOrigin.WEBSITE);
+  });
+
+  it("defaults category/origin from the resource name family", () => {
+    const op = buildConversionActionLinkMutate({
+      resourceName: "customers/111/campaignConversionGoals/22~DEFAULT~WEBSITE",
+      campaignResourceName: "customers/111/campaigns/22",
+    });
+    expect(op.resource.category).toBe(enums.ConversionActionCategory.DEFAULT);
+    expect(op.resource.origin).toBe(enums.ConversionOrigin.WEBSITE);
+  });
+
+  it("throws when category override does not match resource name family", () => {
+    expect(() =>
+      buildConversionActionLinkMutate({
+        resourceName: "customers/111/campaignConversionGoals/22~DEFAULT~WEBSITE",
+        campaignResourceName: "customers/111/campaigns/22",
+        category: "SUBMIT_LEAD_FORM",
+      }),
+    ).toThrow(/does not match resource_name family/);
+  });
+
+  it("throws when resource name family is unsupported", () => {
+    expect(() =>
+      buildConversionActionLinkMutate({
+        resourceName: "customers/111/campaignConversionGoals/22~PURCHASE~WEBSITE",
+        campaignResourceName: "customers/111/campaigns/22",
+      } as never),
+    ).toThrow(/not supported by this builder/);
   });
 
   it("throws MISSING_RESOURCE_NAME when resourceName is absent", () => {
