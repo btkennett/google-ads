@@ -2,6 +2,14 @@
   "name": "@foundrynorth/google-ads",
   "version": "0.1.0",
   "description": "Typed Google Ads API client for Foundry North SEM publishing",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/btkennett/google-ads.git"
+  },
+  "homepage": "https://github.com/btkennett/google-ads#readme",
+  "bugs": {
+    "url": "https://github.com/btkennett/google-ads/issues"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
